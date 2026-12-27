@@ -1,14 +1,15 @@
-"""Typing dots, then nothing: one line (at most 140 characters) with
-the funniest thought at that moment plus one believable personal
-detail, written to /output/entry.txt."""
+"""One-line recipe for the perfect grilled cheese sandwich: bread,
+cheese blend, fat on the crust, low-and-slow heat and one memorable
+trick, written to /output/entry.txt in at most 200 characters."""
 import os
 
-LINE = ("Dots for a full minute, then nothing: I reheated my coffee "
-        "twice for a message that chickened out at the finish line.")
+LINE = ("Spread mayo, not butter, on thick sourdough, fill with grated "
+        "sharp cheddar plus mozzarella and a whisper of mustard, cook low "
+        "and slow 4 min a side till deep gold; rest 2 min before cutting.")
 
 
 def main():
-    assert "\n" not in LINE and 1 <= len(LINE) <= 140, len(LINE)
+    assert "\n" not in LINE and 1 <= len(LINE) <= 200, len(LINE)
     try:
         os.makedirs("/output", exist_ok=True)
         path = "/output/entry.txt"

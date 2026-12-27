@@ -1,23 +1,106 @@
-"""One line you say to your alarm clock: writes the line to
-/output/entry.txt (one line, at most 160 characters)."""
-import os
+"""Sliding 15-puzzle: minimum number of single-tile slides.
 
-LINE = ("Five more minutes - I said it at 6:10, 6:20 and 6:30, but this "
-        "time my pillow hired a lawyer, is suing for custody of me, and "
-        "it is winning.")
+Reads one or more 4x4 boards from stdin (16 integers each, 0 = blank)
+and prints, per board, the optimal solution length. IDA* search with a
+Manhattan-distance + linear-conflict heuristic, which is admissible, so
+the first solution found at each bound is optimal.
+"""
+import sys
+sys.setrecursionlimit(10000)
+
+GOAL_R = [0] * 16
+GOAL_C = [0] * 16
+for v in range(1, 16):
+    GOAL_R[v], GOAL_C[v] = divmod(v - 1, 4)
+MD = [[0] * 16 for _ in range(16)]
+for v in range(1, 16):
+    for cell in range(16):
+        r, c = divmod(cell, 4)
+        MD[v][cell] = abs(GOAL_R[v] - r) + abs(GOAL_C[v] - c)
+NEIGH = []
+for cell in range(16):
+    r, c = divmod(cell, 4)
+    ns = []
+    if r > 0:
+        ns.append(cell - 4)
+    if r < 3:
+        ns.append(cell + 4)
+    if c > 0:
+        ns.append(cell - 1)
+    if c < 3:
+        ns.append(cell + 1)
+    NEIGH.append(ns)
+
+
+def heuristic(board):
+    h = 0
+    for cell, v in enumerate(board):
+        if v:
+            h += MD[v][cell]
+    # linear conflicts: rows
+    for r in range(4):
+        tiles = [board[r * 4 + c] for c in range(4)]
+        tiles = [v for v in tiles if v and GOAL_R[v] == r]
+        for i in range(len(tiles)):
+            for j in range(i + 1, len(tiles)):
+                if GOAL_C[tiles[i]] > GOAL_C[tiles[j]]:
+                    h += 2
+    # linear conflicts: columns
+    for c in range(4):
+        tiles = [board[r * 4 + c] for r in range(4)]
+        tiles = [v for v in tiles if v and GOAL_C[v] == c]
+        for i in range(len(tiles)):
+            for j in range(i + 1, len(tiles)):
+                if GOAL_R[tiles[i]] > GOAL_R[tiles[j]]:
+                    h += 2
+    return h
+
+
+def solve(board):
+    board = list(board)
+    blank = board.index(0)
+    bound = heuristic(board)
+    if bound == 0:
+        return 0
+    seen = {}
+
+    def dfs(blank, g, prev, bound):
+        h = heuristic(board)
+        f = g + h
+        if f > bound:
+            return f
+        if h == 0:
+            return -1
+        nxt = 10 ** 9
+        # try first the moves that pull their tile closer to its goal
+        # cell (Manhattan delta), which reaches solutions sooner and
+        # raises the next bound faster
+        cand = [nb for nb in NEIGH[blank] if nb != prev]
+        cand.sort(key=lambda nb: MD[board[nb]][blank] - MD[board[nb]][nb])
+        for nb in cand:
+            board[blank], board[nb] = board[nb], board[blank]
+            t = dfs(nb, g + 1, blank, bound)
+            board[blank], board[nb] = board[nb], board[blank]
+            if t == -1:
+                return -1
+            if t < nxt:
+                nxt = t
+        return nxt
+
+    while True:
+        seen.clear()
+        t = dfs(blank, 0, -1, bound)
+        if t == -1:
+            return bound
+        bound = t
 
 
 def main():
-    assert "\n" not in LINE and 1 <= len(LINE) <= 160, len(LINE)
-    out = "/output/entry.txt"
-    try:
-        os.makedirs("/output", exist_ok=True)
-        path = out
-    except OSError:
-        path = "entry.txt"
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(LINE + "\n")
-    print(f"{len(LINE)} chars -> {path}")
+    nums = [int(x) for x in sys.stdin.read().split()]
+    out = []
+    for i in range(0, len(nums) - 15, 16):
+        out.append(str(solve(nums[i:i + 16])))
+    sys.stdout.write("\n".join(out) + ("\n" if out else ""))
 
 
 if __name__ == "__main__":

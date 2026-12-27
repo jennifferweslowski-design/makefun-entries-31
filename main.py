@@ -1,28 +1,23 @@
-"""One-line recipe for the perfect pancakes: writes one cookable line
-(ratio, leavening, rest, pan heat, flip cue, one trick) to
-/output/entry.txt, at most 200 characters."""
+"""Your umbrella broke in the rain: one sentence, its funniest excuse,
+written to /output/entry.txt (1-200 characters, a single sentence)."""
 import os
 
-RECIPE = ("Whisk 200g flour, 2 tsp baking powder, 1 tbsp sugar, pinch salt "
-          "with 250ml milk soured by 1 tsp vinegar, 1 egg, 30g melted "
-          "butter; rest 10 min; fry on medium-low till bubbles hold, "
-          "flip once only.")
-
-
-def emit(path):
-    with open(path, "w", encoding="utf-8") as fh:
-        fh.write(RECIPE + "\n")
+SENTENCE = ("I survived a hundred drizzles on pure professionalism, but "
+            "one gust hit me sideways, I panicked and tried to become a "
+            "parachute, and nobody trains me for that in umbrella school.")
 
 
 def main():
-    assert "\n" not in RECIPE and 1 <= len(RECIPE) <= 200, len(RECIPE)
+    assert "\n" not in SENTENCE and 1 <= len(SENTENCE) <= 200, len(SENTENCE)
+    assert SENTENCE.count(".") == 1 and SENTENCE.endswith(".")
     try:
         os.makedirs("/output", exist_ok=True)
-        emit("/output/entry.txt")
-        print(f"{len(RECIPE)} chars -> /output/entry.txt")
+        path = "/output/entry.txt"
     except OSError:
-        emit("entry.txt")
-        print(f"{len(RECIPE)} chars -> entry.txt")
+        path = "entry.txt"
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(SENTENCE + "\n")
+    print(f"{len(SENTENCE)} chars -> {path}")
 
 
 if __name__ == "__main__":

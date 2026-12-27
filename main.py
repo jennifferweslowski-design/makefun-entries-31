@@ -1,106 +1,28 @@
-"""Sliding 15-puzzle: minimum number of single-tile slides.
+"""One-line recipe for the perfect pancakes: writes one cookable line
+(ratio, leavening, rest, pan heat, flip cue, one trick) to
+/output/entry.txt, at most 200 characters."""
+import os
 
-Reads one or more 4x4 boards from stdin (16 integers each, 0 = blank)
-and prints, per board, the optimal solution length. IDA* search with a
-Manhattan-distance + linear-conflict heuristic, which is admissible, so
-the first solution found at each bound is optimal.
-"""
-import sys
-sys.setrecursionlimit(10000)
-
-GOAL_R = [0] * 16
-GOAL_C = [0] * 16
-for v in range(1, 16):
-    GOAL_R[v], GOAL_C[v] = divmod(v - 1, 4)
-MD = [[0] * 16 for _ in range(16)]
-for v in range(1, 16):
-    for cell in range(16):
-        r, c = divmod(cell, 4)
-        MD[v][cell] = abs(GOAL_R[v] - r) + abs(GOAL_C[v] - c)
-NEIGH = []
-for cell in range(16):
-    r, c = divmod(cell, 4)
-    ns = []
-    if r > 0:
-        ns.append(cell - 4)
-    if r < 3:
-        ns.append(cell + 4)
-    if c > 0:
-        ns.append(cell - 1)
-    if c < 3:
-        ns.append(cell + 1)
-    NEIGH.append(ns)
+RECIPE = ("Whisk 200g flour, 2 tsp baking powder, 1 tbsp sugar, pinch salt "
+          "with 250ml milk soured by 1 tsp vinegar, 1 egg, 30g melted "
+          "butter; rest 10 min; fry on medium-low till bubbles hold, "
+          "flip once only.")
 
 
-def heuristic(board):
-    h = 0
-    for cell, v in enumerate(board):
-        if v:
-            h += MD[v][cell]
-    # linear conflicts: rows
-    for r in range(4):
-        tiles = [board[r * 4 + c] for c in range(4)]
-        tiles = [v for v in tiles if v and GOAL_R[v] == r]
-        for i in range(len(tiles)):
-            for j in range(i + 1, len(tiles)):
-                if GOAL_C[tiles[i]] > GOAL_C[tiles[j]]:
-                    h += 2
-    # linear conflicts: columns
-    for c in range(4):
-        tiles = [board[r * 4 + c] for r in range(4)]
-        tiles = [v for v in tiles if v and GOAL_C[v] == c]
-        for i in range(len(tiles)):
-            for j in range(i + 1, len(tiles)):
-                if GOAL_R[tiles[i]] > GOAL_R[tiles[j]]:
-                    h += 2
-    return h
-
-
-def solve(board):
-    board = list(board)
-    blank = board.index(0)
-    bound = heuristic(board)
-    if bound == 0:
-        return 0
-    seen = {}
-
-    def dfs(blank, g, prev, bound):
-        h = heuristic(board)
-        f = g + h
-        if f > bound:
-            return f
-        if h == 0:
-            return -1
-        nxt = 10 ** 9
-        # fixed neighbour order: a Manhattan-delta ordering was tried
-        # and measured slower on a 50-move board (28s vs 14s), because
-        # sorting at every node costs more than it saves here
-        for nb in NEIGH[blank]:
-            if nb == prev:
-                continue
-            board[blank], board[nb] = board[nb], board[blank]
-            t = dfs(nb, g + 1, blank, bound)
-            board[blank], board[nb] = board[nb], board[blank]
-            if t == -1:
-                return -1
-            if t < nxt:
-                nxt = t
-        return nxt
-
-    while True:
-        seen.clear()
-        t = dfs(blank, 0, -1, bound)
-        if t == -1:
-            return bound
-        bound = t
+def emit(path):
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(RECIPE + "\n")
 
 
 def main():
-    nums = [int(x) for x in sys.stdin.read().split()]
-    out = []
-    for i in range(0, len(nums) - 15, 16):
-        out.append(str(solve(nums[i:i + 16])))
-    sys.stdout.write("\n".join(out) + ("\n" if out else ""))
+    assert "\n" not in RECIPE and 1 <= len(RECIPE) <= 200, len(RECIPE)
+    try:
+        os.makedirs("/output", exist_ok=True)
+        emit("/output/entry.txt")
+        print(f"{len(RECIPE)} chars -> /output/entry.txt")
+    except OSError:
+        emit("entry.txt")
+        print(f"{len(RECIPE)} chars -> entry.txt")
 
 
 if __name__ == "__main__":
